@@ -39,11 +39,11 @@ def calculate_theory(results, theory):
         c = simtime / theotime
         rows.append({"n": n, "sim": simtime, "theory": theotime, "c": c})
         
-    cmax = max(r["c"] for r in rows)
+    cmax = max(row["c"] for row in rows)
     
-    for r in rows:
-        r["pred"] = cmax * r["theory"]
-        r["pct"] = (r["pred"] - r["sim"]) / r["pred"] * 100.0
+    for row in rows:
+        row["pred"] = cmax * row["theory"]
+        row["pct"] = (row["pred"] - row["sim"]) / row["pred"] * 100.0
         
     return rows
 
@@ -58,29 +58,29 @@ def main():
         points_by_n[n] = [(rng.random() * 1000.0, rng.random() * 1000.0) for i in range(n)]
 
     # run fortune
-    f_raw = run_algorithm("fortune", fortune_voronoi, points_by_n)
-    f_rows = calculate_theory(f_raw, lambda n: n * math.log2(n))
+    fortune_raw = run_algorithm("fortune", fortune_voronoi, points_by_n)
+    fortune_rows = calculate_theory(fortune_raw, lambda n: n * math.log2(n))
     
     with open("fortune.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["n", "simulation rt (ms)", "theoretical rt", "hidden constant", "predicted rt (ms)", "% difference"])
-        for r in f_rows:
-            writer.writerow([r["n"], r["sim"], r["theory"], r["c"], r["pred"], r["pct"]])
+        for row in fortune_rows:
+            writer.writerow([row["n"], row["sim"], row["theory"], row["c"], row["pred"], row["pct"]])
 
     # run bowyer-watson
-    b_raw = run_algorithm("bowyer-watson", bowyer_watson_voronoi, points_by_n)
-    b_rows = calculate_theory(b_raw, lambda n: float(n) ** 2)
+    bowat_raw = run_algorithm("bowyer-watson", bowyer_watson_voronoi, points_by_n)
+    bowat_rows = calculate_theory(bowat_raw, lambda n: float(n) ** 2)
     
     with open("bowyer-watson.csv", "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["n", "simulation rt (ms)", "theoretical rt", "hidden constant", "predicted rt (ms)", "% difference"])
-        for r in b_rows:
-            writer.writerow([r["n"], r["sim"], r["theory"], r["c"], r["pred"], r["pct"]])
+        for row in bowat_rows:
+            writer.writerow([row["n"], row["sim"], row["theory"], row["c"], row["pred"], row["pct"]])
 
-    # fortune graph
+    # fortune's graph
     plt.figure(figsize=(10, 6))
-    plt.plot([r["n"] for r in f_rows], [r["sim"] for r in f_rows], marker='o', label='simulation rt')
-    plt.plot([r["n"] for r in f_rows], [r["pred"] for r in f_rows], marker='o', label='theoretical rt')
+    plt.plot([row["n"] for row in fortune_rows], [row["sim"] for row in fortune_rows], marker='o', label='simulation rt')
+    plt.plot([row["n"] for row in fortune_rows], [row["pred"] for row in fortune_rows], marker='o', label='theoretical rt')
     plt.title("fortune runtime comparison")
     plt.xlabel("number of points in the diagram")
     plt.ylabel("running time in milliseconds")
@@ -90,8 +90,8 @@ def main():
 
     # bowyer-watson graph
     plt.figure(figsize=(10, 6))
-    plt.plot([r["n"] for r in b_rows], [r["sim"] for r in b_rows], marker='o', label='simulation rt')
-    plt.plot([r["n"] for r in b_rows], [r["pred"] for r in b_rows], marker='o', label='theoretical rt')
+    plt.plot([row["n"] for row in bowat_rows], [row["sim"] for row in bowat_rows], marker='o', label='simulation rt')
+    plt.plot([row["n"] for row in bowat_rows], [row["pred"] for row in bowat_rows], marker='o', label='theoretical rt')
     plt.title("bowyer-watson runtime comparison")
     plt.xlabel("number of points in the diagram")
     plt.ylabel("running time in milliseconds")
@@ -101,8 +101,8 @@ def main():
 
     # bofa graph
     plt.figure(figsize=(10, 6))
-    plt.plot([r["n"] for r in f_rows], [r["sim"] for r in f_rows], marker='o', label='fortune')
-    plt.plot([r["n"] for r in b_rows], [r["sim"] for r in b_rows], marker='o', label='bowyer-watson')
+    plt.plot([row["n"] for row in fortune_rows], [row["sim"] for row in fortune_rows], marker='o', label='fortune')
+    plt.plot([row["n"] for row in bowat_rows], [row["sim"] for row in bowat_rows], marker='o', label='bowyer-watson')
     plt.title("algorithm runtime comparison")
     plt.xlabel("number of points in the diagram")
     plt.ylabel("running time in milliseconds")

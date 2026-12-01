@@ -20,7 +20,7 @@ import math
 
 EPS = 1e-12
 INF = 1e100
-sweepx = 0.0  # where the sweep line is; read by arc_y
+sweepx = 0.0  # where the sweep line is; read by parabola_y
 
 
 class VoronoiResult:
@@ -31,13 +31,13 @@ class VoronoiResult:
 
 
 # points are tuples, here are useful vector ops
-def vadd(a, b):
+def add(a, b):
     return (a[0] + b[0], a[1] + b[1])
-def vsub(a, b):
+def subtract(a, b):
     return (a[0] - b[0], a[1] - b[1])
-def vmul(a, f):
+def multiply(a, f):
     return (a[0] * f, a[1] * f)
-def rot(a):
+def rotate(a):
     return (-a[1], a[0])  # 90 ccw
 def dot(a, b):
     return a[0] * b[0] + a[1] * b[1]
@@ -53,35 +53,34 @@ def collinear(a, b):
 
 def lineline(a, b, c, d):
     # where lines ab and cd cross, assuming they aren't parallel
-    return vadd(a, vmul(vsub(b, a), cross(vsub(c, a), vsub(d, c)) / cross(vsub(b, a), vsub(d, c))))
+    return add(a, multiply(subtract(b, a), cross(subtract(c, a), subtract(d, c)) / cross(subtract(b, a), subtract(d, c))))
 
 
 def circumcenter(a, b, c):
-    m1 = vmul(vadd(a, b), 0.5)
-    m2 = vmul(vadd(a, c), 0.5)
-    return lineline(m1, vadd(m1, rot(vsub(m1, a))), m2, vadd(m2, rot(vsub(m2, a))))
+    m1 = multiply(add(a, b), 0.5)
+    m2 = multiply(add(a, c), 0.5)
+    return lineline(m1, add(m1, rotate(subtract(m1, a))), m2, add(m2, rotate(subtract(m2, a))))
 
 
-# an arc is [p, q, i, id, edge, side]. p is its current focus, q is the next arc's focus,
-# i is the original site index (-1 for s), and id is the vertex
-# event we've queued for it so we can cancel it later. edge and side track which
-# Voronoi edge is on its right boundary. lists instead of a class so it can change in place.
-def make_arc(p, q, i, edge=None, side=0):
+# a parabola is [p, q, i, id, edge, side]. p is current focus, q is the next parabola's focus,
+# i is the original site index, id is the vertex event queued for it so we can cancel it later. 
+# edge and side track which Voronoi edge is on its right boundary.
+def make_parabola(p, q, i, edge=None, side=0):
     return [p, q, i, 0, edge, side]
 
 
-def arc_y(arc):
-    # x where this arc meets the next one at the current sweep line.
+def parabola_y(parabola):
+    # x where this parabola meets the next one at the current sweep line.
     # q.y == INF means rightmost s, nothing to meet.
-    p, q = arc[0], arc[1]
+    p, q = parabola[0], parabola[1]
     if q[1] == INF:
         return INF
     if p[1] == INF:
         return -INF
         
     x = sweepx + EPS
-    med = vmul(vadd(p, q), 0.5)
-    d = rot(vsub(p, med))
+    med = multiply(add(p, q), 0.5)
+    d = rotate(subtract(p, med))
     D = (x - p[0]) * (x - q[0])
     
     if abs(d[1]) < EPS:
@@ -91,11 +90,11 @@ def arc_y(arc):
 
 
 def lower_bound(line, y):
-    # first arc whose arc_y is >= y, that's the one sitting above a new site
+    # first parabola whose parabola_y is >= y, that's the one sitting above a new site
     lo, hi = 0, len(line)
     while lo < hi:
         mid = (lo + hi) // 2
-        if arc_y(line[mid]) < y:
+        if parabola_y(line[mid]) < y:
             lo = mid + 1
         else:
             hi = mid
@@ -112,7 +111,7 @@ def upd(line, Q, valid, ti, idx):
     if idx == 0:
         return ti  # no left neighbor, can't form a circle
     a = line[idx - 1]
-    if collinear(vsub(it[1], it[0]), vsub(a[0], it[0])):
+    if collinear(subtract(it[1], it[0]), subtract(a[0], it[0])):
         return ti  # three points in a line, no circle!
     ti += 1
     it[3] = ti
@@ -120,15 +119,15 @@ def upd(line, Q, valid, ti, idx):
         valid.append(False)
     valid[ti] = True
     c = circumcenter(it[0], it[1], a[0])
-    x = c[0] + length(vsub(c, it[0]))
-    # only queue it if it's still ahead of the sweep and the arc really shrinks
-    if x > sweepx - EPS and arc_y(a) + EPS > arc_y(it):
+    x = c[0] + length(subtract(c, it[0]))
+    # only queue it if it's still ahead of the sweep and the parabola really shrinks
+    if x > sweepx - EPS and parabola_y(a) + EPS > parabola_y(it):
         heapq.heappush(Q, (x, ti, idx))
     return ti
 
 
-def add(line, Q, valid, ti, edges, v, i):
-    # point event, a new site showed up and splits the arc above it
+def point_add(line, Q, valid, ti, edges, v, i):
+    # point event, a new site showed up and splits the parabola above it
     p = v[i][0]
     k = lower_bound(line, p[1])
     c = line[k]
@@ -136,8 +135,8 @@ def add(line, Q, valid, ti, edges, v, i):
     edge = [c[2], i, None, None]
     edges.append(edge)
     
-    a = make_arc(c[0], p, c[2], c[4], c[5])
-    b = make_arc(p, c[0], i, edge, 1)
+    a = make_parabola(c[0], p, c[2], c[4], c[5])
+    b = make_parabola(p, c[0], i, edge, 1)
     
     c[4], c[5] = edge, 0
     
@@ -149,7 +148,7 @@ def add(line, Q, valid, ti, edges, v, i):
 
 
 def remove(line, Q, valid, ti, edges, vertices, v, idx):
-    # vertex event, the arc at idx shrinks to nothing and its neighbors meet
+    # vertex event, the parabola at idx shrinks to nothing and its neighbors meet
     if idx == 0 or idx + 1 >= len(line):
         return ti
     a = line[idx - 1]
@@ -157,7 +156,7 @@ def remove(line, Q, valid, ti, edges, vertices, v, idx):
     b = line[idx + 1]
     
     vi = len(vertices)
-    vertices.append((sweepx, arc_y(it)))
+    vertices.append((sweepx, parabola_y(it)))
     
     if a[4]: a[4][2 + a[5]] = vi
     if it[4]: it[4][2 + it[5]] = vi
@@ -179,17 +178,15 @@ def fortune_voronoi(points, X=1e9):
     v = sorted([(tuple(map(float, p)), i) for i, p in enumerate(points)],
                key=lambda t: t[0])
     X *= 3
-    # s on both ends so the first and last real arcs never need
-    # special casing, same trick as the reference
-    line = [make_arc((-X, -X), (-X, X), -1),
-            make_arc((-X, X), (INF, INF), -1)]
-    Q = []  # (x, event id, line index), event id is -1 for a point event
+    line = [make_parabola((-X, -X), (-X, X), -1),
+            make_parabola((-X, X), (INF, INF), -1)]
+    Q = []
     for i in range(n):
         heapq.heappush(Q, (v[i][0][0], -1, i))
         
     edges = []
     vertices = []
-    valid = [False]  # valid[id] says whether the vertex event with that id is still live
+    valid = [False]  # valid[id] says whether the vertex event with that id is still...valid...
     ti = 0
     
     while Q:
@@ -197,7 +194,7 @@ def fortune_voronoi(points, X=1e9):
         x, eid, payload = heapq.heappop(Q)
         sweepx = x
         if eid == -1:
-            ti = add(line, Q, valid, ti, edges, v, payload)
+            ti = point_add(line, Q, valid, ti, edges, v, payload)
         elif valid[eid]:
             ti = remove(line, Q, valid, ti, edges, vertices, v, payload)
             

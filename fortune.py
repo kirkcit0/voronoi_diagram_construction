@@ -1,5 +1,11 @@
 ####################################################################################################
 
+# Kirk Lefevre
+# COT 5405
+# Programming Project
+# Fortune's Algorithm / Voronoi diagram implementation
+# Expected running time: O(n log n).
+
 # Heavily inspired by Monogon's tutorial:
 #     https://codeforces.com/blog/entry/85638
 #     Blog by Monogon
@@ -11,7 +17,6 @@
 
 import heapq
 import math
-
 
 EPS = 1e-12
 INF = 1e100
@@ -108,7 +113,7 @@ def upd(line, Q, valid, ti, idx):
         return ti  # no left neighbor, can't form a circle
     a = line[idx - 1]
     if collinear(vsub(it[1], it[0]), vsub(a[0], it[0])):
-        return ti  # three points in a line, no circle either
+        return ti  # three points in a line, no circle!
     ti += 1
     it[3] = ti
     while len(valid) <= ti:
